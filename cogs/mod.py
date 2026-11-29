@@ -1,10 +1,40 @@
+import asyncio
+import json
+import os
+import time
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 class Mod(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self.check_tempbans.start()
+
+    def cog_unload(self):
+        self.check_tempbans.cancel()
+
+    def parse_duration(self, duration: str):
+        units = {
+            "s": 1,
+            "m": 60,
+            "h": 3600,
+            "d": 86400,
+            "w": 604800,
+            "mo": 2678400,
+            "yr": 31536000
+        }
+        for unit, multiplier in sorted(units.items(), key=lambda x: len(x[0]), reverse=True):
+            if duration.endswith(unit):
+                amount_str = duration[:-len(unit)]
+                try:
+                    amount = int(amount_str)
+                    if amount <= 0:
+                        return None
+                    return amount * multiplier
+                except ValueError:
+                    return None
+        return None
 
     @app_commands.command(name="usrban", description="Bans a user, optionally for a specified amount of time.")
     @app_commands.guild_only()
@@ -31,41 +61,49 @@ class Mod(commands.Cog):
 
         if duration is None:
             duration="indefinitely"
-            try:
-                await member.send(f"You have been banned (`{duration}`) for `{reason}`.")
-                
-            except discord.Forbidden:
-                pass
-            await interaction.guild.ban(member, reason=reason)
-            await interaction.response.send_message(
-                content=f"{member} has been banned ({duration}) for {reason}."
-            )
-            return
         else:
             duration = duration.strip().lower()
             seconds = self.parse_duration(duration)
-        
-    def parse_duration(self, duration: str):
-        units = {
-            "s": 1,
-            "m": 60,
-            "h": 3600,
-            "d": 86400,
-            "w": 604800,
-            "mo": 2678400,
-            "yr": 31536000
-        }
-        for unit, multiplier in sorted(units.items(), key=lambda x: len(x[0]), reverse=True):
-            if duration.endswith(unit):
-                amount_str = duration[:-len(unit)]
-                try:
-                    amount = int(amount_str)
-                    if amount <= 0:
-                        return None
-                    return amount * multiplier
-                except ValueError:
-                    return None
-        return None
+            if seconds is None:
+                await interaction.response.send_message(
+                    content="Invalid `duration`.\n Allowed `duration` suffixes:\ns: seconds\nm: minutes\nh: hours\nd: days\nw: weeks\nmo: months\nyr: years",
+                    ephemeral=True
+                )
+                return
+            else:
+                
+                unban_time = time.time() + seconds
+                data = {}
+                if os.path.exists("tempbans.json"):
+                    with open("tempbans.json", "r") as f:
+                        data = json.load(f)
+                data[str(member.id)] = {
+                    "guild_id": interaction.guild.id, 
+                    "unban_time": unban_time
+                }
+                
+                with open("tempbans.json", "w") as f:
+                    json.dump(data, f, indent=4)
+
+            try:
+                await member.send(f"You have been banned (`{duration}`) for `{reason}`.")
+
+            except discord.Forbidden:
+                pass
+
+            try:
+                await interaction.guild.ban(member, reason=reason)
+            except discord.Forbidden:
+                await interaction.response.send_message(
+                    content="I do not have permission to ban that member (their role is higher than mine)!",
+                    ephemeral=True
+                )
+            await interaction.response.send_message(
+                content=f"{member} has been banned ({duration}) for {reason}."
+            )
+            await asyncio.sleep(3)
+            await interaction.delete_original_response()
+
 
 
     @app_commands.command(name="usrkick", description="Kicks a user.")
@@ -74,6 +112,36 @@ class Mod(commands.Cog):
     async def usrkick(self, interaction: discord.Interaction, member: discord.Member, reason: str = None):
         await interaction.response.send_message("This command is in development.")
 
+    @tasks.loop(seconds=30)
+    async def check_tempbans(self):
+        if not os.path.exists("tempbans.json"):
+            return
+        
+        with open("tempbans.json", "r") as f:
+            data = json.load(f)
+
+        now = time.time()
+        expired = []
+        for uid, info in data.items():
+            if now >= info["unban_time"]:
+                expired.append(uid)
+
+        for uid in expired:
+            guild = self.bot.get_guild(data[uid]["guild_id"])
+            if guild:
+                try:
+                    await guild.unban(discord.Object(id=int(uid)), reason="Ban expired.")
+                except discord.NotFound:
+                    pass
+            del data[uid]
+
+        if expired:
+            with open("tempbans.json", "w") as f:
+                json.dump(data, f, indent=4)
+
+    @check_tempbans.before_loop
+    async def before_check_bans(self):
+        await self.bot.wait_until_ready()
     
 
 async def setup(bot):
