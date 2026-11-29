@@ -14,6 +14,63 @@ class Mod(commands.Cog):
     def cog_unload(self):
         self.check_tempbans.cancel()
 
+    # Error handler
+    async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.CommandInvokeError):
+        original = getattr(error, "original", error)
+        if isinstance(original, discord.Forbidden):
+            msg = "I don't have permission to do that. \n-#Their role might be higher than mine! Please ensure my role is the highes role."
+        elif isinstance(error, app_commands.MissingPermissions):
+            msg = "You do not have the required permissions to run this command."
+        else:
+            msg = f"An unexpected error has occured: {original}"
+            channel = self.bot.get_channel(1576024431715680317)
+            if channel:
+                await channel.send(msg)
+
+        if interaction.response.is_done():
+            await interaction.followup.send(
+                msg,
+                ephemeral=True
+            )
+        else:
+            await interaction.response.send_message(
+                msg,
+                ephemeral=True
+            )
+
+    # Checks tempbans.json to see if a user should be unbanned yet
+    @tasks.loop(seconds=30)
+    async def check_tempbans(self):
+        if not os.path.exists("tempbans.json"):
+            return
+        
+        with open("tempbans.json", "r") as f:
+            data = json.load(f)
+
+        now = time.time()
+        expired = []
+        for uid, info in data.items():
+            if now >= info["unban_time"]:
+                expired.append(uid)
+
+        for uid in expired:
+            guild = self.bot.get_guild(data[uid]["guild_id"])
+            if guild:
+                try:
+                    await guild.unban(discord.Object(id=int(uid)), reason="Ban expired.")
+                except discord.NotFound:
+                    pass
+            del data[uid]
+
+        if expired:
+            with open("tempbans.json", "w") as f:
+                json.dump(data, f, indent=4)
+
+    @check_tempbans.before_loop
+    async def before_check_bans(self):
+        await self.bot.wait_until_ready()
+
+    # Parses a string duration to seconds for Discord
     def parse_duration(self, duration: str):
         units = {
             "s": 1,
@@ -36,6 +93,7 @@ class Mod(commands.Cog):
                     return None
         return None
 
+    # /usrban Command
     @app_commands.command(name="usrban", description="Bans a user, optionally for a specified amount of time.")
     @app_commands.guild_only()
     @app_commands.default_permissions(ban_members=True)
@@ -85,63 +143,36 @@ class Mod(commands.Cog):
                 with open("tempbans.json", "w") as f:
                     json.dump(data, f, indent=4)
 
-            try:
-                await member.send(f"You have been banned (`{duration}`) for `{reason}`.")
+        # Attempts to message users they are banned.
+        try:
+            await member.send(f"You have been banned (`{duration}`) for `{reason}`.")
 
-            except discord.Forbidden:
-                pass
+        except discord.Forbidden:
+            pass
 
-            try:
-                await interaction.guild.ban(member, reason=reason)
-            except discord.Forbidden:
-                await interaction.response.send_message(
-                    content="I do not have permission to ban that member (their role is higher than mine)!",
-                    ephemeral=True
-                )
+        # Checks if bot has permissions to ban a user.
+        try:
+            await interaction.guild.ban(member, reason=reason)
+        except discord.Forbidden:
             await interaction.response.send_message(
-                content=f"{member} has been banned ({duration}) for {reason}."
+                content="I do not have permission to ban that member (their role is higher than mine)!",
+                ephemeral=True
             )
-            await asyncio.sleep(3)
-            await interaction.delete_original_response()
+        
+        # Bans the user.
+        await interaction.response.send_message(
+            content=f"{member} has been banned ({duration}) for {reason}."
+        )
+        await asyncio.sleep(3)
+        await interaction.delete_original_response()
 
 
-
+    # /usrkick Command
     @app_commands.command(name="usrkick", description="Kicks a user.")
     @app_commands.guild_only()
     @app_commands.default_permissions(kick_members=True)
     async def usrkick(self, interaction: discord.Interaction, member: discord.Member, reason: str = None):
         await interaction.response.send_message("This command is in development.")
-
-    @tasks.loop(seconds=30)
-    async def check_tempbans(self):
-        if not os.path.exists("tempbans.json"):
-            return
-        
-        with open("tempbans.json", "r") as f:
-            data = json.load(f)
-
-        now = time.time()
-        expired = []
-        for uid, info in data.items():
-            if now >= info["unban_time"]:
-                expired.append(uid)
-
-        for uid in expired:
-            guild = self.bot.get_guild(data[uid]["guild_id"])
-            if guild:
-                try:
-                    await guild.unban(discord.Object(id=int(uid)), reason="Ban expired.")
-                except discord.NotFound:
-                    pass
-            del data[uid]
-
-        if expired:
-            with open("tempbans.json", "w") as f:
-                json.dump(data, f, indent=4)
-
-    @check_tempbans.before_loop
-    async def before_check_bans(self):
-        await self.bot.wait_until_ready()
     
 
 async def setup(bot):
