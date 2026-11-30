@@ -14,9 +14,15 @@ class Mod(commands.Cog):
     def cog_unload(self):
         self.check_tempbans.cancel()
 
+    def checkErrorStatus(self):
+        if msg is "This interaction has already been responded to before":
+            thereIsError = False
+            return
+        else:
+            thereIsError = True
+
     # Error handler
     async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.CommandInvokeError):
-        thereIsError = True
         original = getattr(error, "original", error)
         if isinstance(original, discord.Forbidden):
             msg = "I don't have permission to do that. \n-#Their role might be higher than mine! Please ensure my role is the highes role."
@@ -25,17 +31,15 @@ class Mod(commands.Cog):
         else:
             msg = f"An unexpected error has occured: {original}"
             channel = self.bot.get_channel(1576024431715680317)
-            if msg is "This interaction has already been responded to before":
-                thereIsError = False
+            self.checkErrorStatus
+            if thereIsError is False:
                 return
             else:
-                if channel:
-                    await channel.send(msg)
+                if thereIsError is True:
+                    if channel:
+                        await channel.send(msg)
 
-        if msg is "This interaction has already been responded to before":
-            thereIsError = False
-            return
-
+        self.checkErrorStatus
         if thereIsError is True:
             if interaction.response.is_done():
                 await interaction.followup.send(
