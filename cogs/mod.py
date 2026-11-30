@@ -27,6 +27,9 @@ class Mod(commands.Cog):
             if channel:
                 await channel.send(msg)
 
+        if msg is "This interaction has already been responded to before":
+            return
+
         if interaction.response.is_done():
             await interaction.followup.send(
                 msg,
