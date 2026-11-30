@@ -26,8 +26,6 @@ async def botTreeSync():
 @bot.event
 async def on_ready():
     print(f"Logged in as {bot.user}!")
-    
-
 
 @bot.event
 async def on_command_error(ctx, error):
@@ -48,6 +46,23 @@ async def reload(ctx, extension=None):
         await bot.reload_extension(f"cogs.{extension}")
         await ctx.send(f"Reloaded ./Cogs/{extension}")
         await botTreeSync()
+
+@bot.tree.error
+async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    cmd_name = interaction.command.name if interaction.command else "Unknown"
+    guild_name = interaction.guild.name if interaction.guild else "DM"
+
+    log_msg = (
+        f"**Error in `/{cmd_name}`**\n"
+        f"**User:** {interaction.user} (`{interaction.user.id}`)\n"
+        f"**Server:** {guild_name} (`{interaction.guild_id}`)\n"
+        f"**Channel:** {interaction.channel.mention if interaction.channel else 'Unknown'}\n"
+        f"**Options:** `{vars(interaction.namespace)}`\n"
+        f"**Error:** `{original}`"
+    )
+    channel = bot.get_channel(1576024431715680317)
+    if channel:
+        await channel.send(f"An error has occurred in {interaction.guild.name} ({interaction.guild.id})\n{interaction.user.id} ({interaction.user.mention}))")
 
 
 class BanConfirmView(discord.ui.View):

@@ -168,6 +168,7 @@ class Mod(commands.Cog):
     @app_commands.default_permissions(kick_members=True)
     async def usrkick(self, interaction: discord.Interaction, member: discord.Member, reason: str = None):
         await interaction.response.send_message("This command is in development.")
+        raise RuntimeError("Test")
     
 
 async def setup(bot):
