@@ -262,7 +262,7 @@ class Mod(commands.Cog):
         embed = discord.embed(
             title="Moderation Action - Member Kicked",
             description=f"Successfully kicked {member.mention}",
-            color=discord.Color.green()
+            color=discord.Color.green(),
             timestamp=discord.utils.utcnow()
         )
         embed.add_field(
@@ -272,7 +272,7 @@ class Mod(commands.Cog):
         )
         embed.add_field(
             name="Moderator",
-            value=f"{interaction.user.mention}"
+            value=f"{interaction.user.mention}",
             inline=True
         )
         embed.add_field(
@@ -282,7 +282,7 @@ class Mod(commands.Cog):
         )
         embed.add_field(
             name="DM Sent?",
-            value="Successfully notified!" if dm_sent else "Could not notify."
+            value="Successfully notified!" if dm_sent else "Could not notify.",
             inline=True
         )
 
