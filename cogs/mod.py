@@ -167,7 +167,7 @@ class Mod(commands.Cog):
 
         # Checks if bot has permissions to ban a user.
         try:
-            await interaction.guild.ban(member, reason=reason)
+            await interaction.guild.ban(member.id, reason=reason)
         except discord.Forbidden:
             await interaction.response.send_message(
                 content="I do not have permission to ban that member (their role is higher than mine)!",
