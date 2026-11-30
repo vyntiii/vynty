@@ -15,7 +15,7 @@ class Mod(commands.Cog):
         self.check_tempbans.cancel()
 
     def checkErrorStatus(self):
-        if msg is "This interaction has already been responded to before":
+        if msg is "An unexpected error has occurred: This interaction has already been responded to before":
             thereIsError = False
             return
         else:
@@ -39,7 +39,6 @@ class Mod(commands.Cog):
                     if channel:
                         await channel.send(msg)
 
-        self.checkErrorStatus
         if thereIsError is True:
             if interaction.response.is_done():
                 await interaction.followup.send(
