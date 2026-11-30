@@ -16,6 +16,7 @@ class Mod(commands.Cog):
 
     # Error handler
     async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.CommandInvokeError):
+        error = True
         original = getattr(error, "original", error)
         if isinstance(original, discord.Forbidden):
             msg = "I don't have permission to do that. \n-#Their role might be higher than mine! Please ensure my role is the highes role."
@@ -28,18 +29,22 @@ class Mod(commands.Cog):
                 await channel.send(msg)
 
         if msg is "This interaction has already been responded to before":
+            error = False
             return
 
-        if interaction.response.is_done():
-            await interaction.followup.send(
-                msg,
-                ephemeral=True
-            )
+        if error is True:
+            if interaction.response.is_done():
+                await interaction.followup.send(
+                    msg,
+                    ephemeral=True
+                )
+            else:
+                await interaction.response.send_message(
+                    msg,
+                    ephemeral=True
+                )
         else:
-            await interaction.response.send_message(
-                msg,
-                ephemeral=True
-            )
+            return
 
     # Checks tempbans.json to see if a user should be unbanned yet
     @tasks.loop(seconds=30)
