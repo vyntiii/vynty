@@ -16,7 +16,7 @@ class Mod(commands.Cog):
 
     # Error handler
     async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.CommandInvokeError):
-        error = True
+        thereIsError = True
         original = getattr(error, "original", error)
         if isinstance(original, discord.Forbidden):
             msg = "I don't have permission to do that. \n-#Their role might be higher than mine! Please ensure my role is the highes role."
@@ -26,16 +26,17 @@ class Mod(commands.Cog):
             msg = f"An unexpected error has occured: {original}"
             channel = self.bot.get_channel(1576024431715680317)
             if msg is "This interaction has already been responded to before":
+                thereIsError = False
                 return
             else:
                 if channel:
                     await channel.send(msg)
 
         if msg is "This interaction has already been responded to before":
-            error = False
+            thereIsError = False
             return
 
-        if error is True:
+        if thereIsError is True:
             if interaction.response.is_done():
                 await interaction.followup.send(
                     msg,
