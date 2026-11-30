@@ -14,6 +14,7 @@ class Mod(commands.Cog):
     def cog_unload(self):
         self.check_tempbans.cancel()
 
+    thereIsError = "unknown"
     def checkErrorStatus(self):
         if msg is "An unexpected error has occurred: This interaction has already been responded to before":
             thereIsError = False
