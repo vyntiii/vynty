@@ -47,6 +47,7 @@ async def reload(ctx, extension=None):
         await ctx.send(f"Reloaded ./Cogs/{extension}")
         await botTreeSync()
 
+# Error Handler
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     original = getattr(error, "original", error)
@@ -68,7 +69,7 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
     if channel:
         await channel.send(log_msg)
 
-
+# Embed for Fake Ban Confirm
 class BanConfirmView(discord.ui.View):
     
     # Button timeout + variable setting
@@ -110,7 +111,7 @@ class BanConfirmView(discord.ui.View):
             content="Cancelled", view=None
         )
 
-
+# Fake Ban Command
 @bot.command()
 @commands.has_permissions(ban_members=True)
 async def ban(ctx, member: discord.Member):    

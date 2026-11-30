@@ -149,7 +149,7 @@ class Mod(commands.Cog):
             await interaction.guild.ban(member, reason=reason)
         except discord.HTTPException:
             await interaction.response.send_message(
-                content="I do not have permission to ban that member (their role is higher than mine)!",
+                content="I do not have permission to ban that member (their role is higher or equal to mine)!",
                 ephemeral=True
             )
             return
@@ -167,8 +167,127 @@ class Mod(commands.Cog):
     @app_commands.guild_only()
     @app_commands.default_permissions(kick_members=True)
     async def usrkick(self, interaction: discord.Interaction, member: discord.Member, reason: str = None):
-        await interaction.response.send_message("This command is in development.")
-        raise RuntimeError("Test")
+        async def server_info(self, interaction: discord.Interaction):
+            if interaction.guild:
+                guild_name = interaction.guild.name
+
+        if member == interaction.user:
+            await interaction.response.send_message(
+                content="You cannot kick yourself!",
+                ephemeral=True
+            )
+            return
+        
+        if member == interaction.guild.me:
+            await interaction.response.send_message(
+                content="I cannot kick myself!",
+                ephemeral=True
+            )
+            return
+
+        if not interaction.user.guild_permissions.kick_members:
+            await interaction.response.send_message(
+                content="You may not run this command.\n-#**Missing permissions: Kick Members**",
+                ephemeral=True
+            )
+            return
+
+        if not interaction.guild.me.guild_permissions.kick_members:
+            await interaction.response.send_message(
+                content="I do not have the proper permissions to run this command!\n```Missing Permissions: kick_members```",
+                ephemeral=True
+            )
+            return
+
+        if member.top_role >= interaction.guild.me.top_role:
+            await interaction.response.send_message(
+                content="I do not have permission to ban that member (their role is higher or equal to mine)!",
+                ephemeral=True
+            )
+            return
+
+        if member.top_role >= interaction.user.top_role:
+            await interaction.response.send_message(
+                content="You cannot kick someone who has the same role, or a higher role, than yours!",
+                ephemeral=True
+            )
+            return
+
+        if member.id == interaction.guild.owner_id:
+            await interaction.response.send_message(
+                content="You cannot kick the server owner!",
+                ephemeral=True
+            )
+            return
+
+        if reason is None:
+            reason="No reason provided"
+
+        await interaction.response.defer(ephemeral=True)
+
+        try: 
+            await member.send(
+                embed=discord.Embed(
+                    title=f"{guild_name} - Moderation Action",
+                    description=f"You have been kicked from {guild_name}",
+                    color=discord.Color.red()
+                ).add_field(
+                    name="Reason",
+                    value=reason,
+                    inline=False
+                )
+            )
+            dm_sent = True
+
+        except discord.Forbidden:
+            pass
+
+        except discord.HTTPException:
+            pass
+
+        try:
+            await member.kick(reason=reason)
+        except discord.Forbidden:
+            await interaction.followup.send(
+                content="I do not have permission to kick this member!",
+                ephemeral=True
+            )
+            return
+        except discord.HTTPException:
+            await interaction.followup.send(
+                content="Something went wrong while trying to kick this member.",
+                ephemeral=True
+            )
+
+        embed = discord.embed(
+            title="Moderation Action - Member Kicked",
+            description=f"Successfully kicked {member.mention}",
+            color=discord.Color.green()
+            timestamp=discord.utils.utcnow()
+        )
+        embed.add_field(
+            name="Member",
+            value=f"{member} ({member.id})",
+            inline=False
+        )
+        embed.add_field(
+            name="Moderator",
+            value=f"{interaction.user.mention}"
+            inline=True
+        )
+        embed.add_field(
+            name="Reason",
+            value=reason,
+            inline=False
+        )
+        embed.add_field(
+            name="DM Sent?",
+            value="Successfully notified!" if dm_sent else "Could not notify."
+            inline=True
+        )
+
+        await interaction.followup.send(embed=embed)
+
     
 
 async def setup(bot):
