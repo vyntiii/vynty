@@ -54,16 +54,16 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
     guild_name = interaction.guild.name if interaction.guild else "DM"
 
     log_msg = (
-        f"**Error in `/{cmd_name}`**\n"
-        f"**User:** {interaction.user} (`{interaction.user.id}`)\n"
-        f"**Server:** {guild_name} (`{interaction.guild_id}`)\n"
-        f"**Channel:** {interaction.channel.mention if interaction.channel else 'Unknown'}\n"
-        f"**Options:** `{vars(interaction.namespace)}`\n"
-        f"**Error:** `{original}`"
+        f"""```**Error in /{cmd_name}**
+        **User:** {interaction.user} (`{interaction.user.id}`)
+        **Server:** {guild_name} (`{interaction.guild_id}`)
+        **Channel:** {interaction.channel.mention if interaction.channel else 'Unknown'}
+        **Options:** {vars(interaction.namespace)}
+        **Error:** {original}```"""
     )
     channel = bot.get_channel(1576024431715680317)
     if channel:
-        await channel.send(f"An error has occurred in {interaction.guild.name} ({interaction.guild.id})\n{interaction.user.id} ({interaction.user.mention}))")
+        await channel.send(log_msg)
 
 
 class BanConfirmView(discord.ui.View):
