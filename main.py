@@ -49,6 +49,7 @@ async def reload(ctx, extension=None):
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    original = getattr(error, "original", error)
     cmd_name = interaction.command.name if interaction.command else "Unknown"
     guild_name = interaction.guild.name if interaction.guild else "DM"
 
