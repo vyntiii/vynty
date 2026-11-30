@@ -14,45 +14,23 @@ class Mod(commands.Cog):
     def cog_unload(self):
         self.check_tempbans.cancel()
 
-    thereIsError = "unknown"
-    def checkErrorStatus(self):
-        if msg is "An unexpected error has occurred: This interaction has already been responded to before":
-            thereIsError = False
-            return
-        else:
-            thereIsError = True
-
     # Error handler
-    async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.CommandInvokeError):
+    async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         original = getattr(error, "original", error)
-        if isinstance(original, discord.Forbidden):
-            msg = "I don't have permission to do that. \n-#Their role might be higher than mine! Please ensure my role is the highes role."
+        if isinstance(original, discord.HTTPException):
+            msg = "I don't have permission to do that.\n-# Their role might be higher than mine! Please ensure my role is above theirs."
         elif isinstance(error, app_commands.MissingPermissions):
             msg = "You do not have the required permissions to run this command."
         else:
-            msg = f"An unexpected error has occured: {original}"
+            msg = f"An unexpected error has occurred: {original}"
             channel = self.bot.get_channel(1576024431715680317)
-            self.checkErrorStatus
-            if thereIsError is False:
-                return
-            else:
-                if thereIsError is True:
-                    if channel:
-                        await channel.send(msg)
+            if channel:
+                await channel.send(msg)
 
-        if thereIsError is True:
-            if interaction.response.is_done():
-                await interaction.followup.send(
-                    msg,
-                    ephemeral=True
-                )
-            else:
-                await interaction.response.send_message(
-                    msg,
-                    ephemeral=True
-                )
+        if interaction.response.is_done():
+            await interaction.followup.send(msg, ephemeral=True)
         else:
-            return
+            await interaction.response.send_message(msg, ephemeral=True)
 
     # Checks tempbans.json to see if a user should be unbanned yet
     @tasks.loop(seconds=30)
@@ -163,13 +141,13 @@ class Mod(commands.Cog):
         try:
             await member.send(f"You have been banned (`{duration}`) for `{reason}`.")
 
-        except discord.Forbidden:
+        except discord.HTTPException:
             pass
 
         # Checks if bot has permissions to ban a user.
         try:
             await interaction.guild.ban(member, reason=reason)
-        except discord.Forbidden:
+        except discord.HTTPException:
             await interaction.response.send_message(
                 content="I do not have permission to ban that member (their role is higher than mine)!",
                 ephemeral=True
