@@ -53,14 +53,17 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
     cmd_name = interaction.command.name if interaction.command else "Unknown"
     guild_name = interaction.guild.name if interaction.guild else "DM"
 
-    log_msg = (
-        f"""```**Error in /{cmd_name}**
-        **User:** {interaction.user} (`{interaction.user.id}`)
-        **Server:** {guild_name} (`{interaction.guild_id}`)
-        **Channel:** {interaction.channel.mention if interaction.channel else 'Unknown'}
-        **Options:** {vars(interaction.namespace)}
-        **Error:** {original}```"""
-    )
+    log_msg = {
+        f"""```json
+        {{
+            **Error in /{cmd_name}**
+            **User:** {interaction.user} (`{interaction.user.id}`)
+            **Server:** {guild_name} (`{interaction.guild_id}`)
+            **Channel:** {interaction.channel.mention if interaction.channel else 'Unknown'}
+            **Options:** {vars(interaction.namespace)}
+            **Error:** {original}```
+        }}"""
+    }
     channel = bot.get_channel(1576024431715680317)
     if channel:
         await channel.send(log_msg)
