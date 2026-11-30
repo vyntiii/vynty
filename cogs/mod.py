@@ -25,8 +25,11 @@ class Mod(commands.Cog):
         else:
             msg = f"An unexpected error has occured: {original}"
             channel = self.bot.get_channel(1576024431715680317)
-            if channel:
-                await channel.send(msg)
+            if msg is "This interaction has already been responded to before":
+                return
+            else:
+                if channel:
+                    await channel.send(msg)
 
         if msg is "This interaction has already been responded to before":
             error = False
