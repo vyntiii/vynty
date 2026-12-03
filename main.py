@@ -57,13 +57,12 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
     log_msg = {
         f"""```json
         {{
-            "Error in /{cmd_name}": \{
+            "Error in /{cmd_name}"
             "User": {interaction.user} ({interaction.user.id}),
             "Server": {guild_name} ({interaction.guild_id}),
             "Channel": {interaction.channel.mention if interaction.channel else 'Unknown'},
             "Options": {vars(interaction.namespace)},
             "Error": {original}
-            \}```
         }}"""
     }
     channel = bot.get_channel(1576024431715680317)
